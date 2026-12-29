@@ -1,10 +1,10 @@
 # Survival Garden
 
-686 women joined a German breast cancer trial. Here each of them is a small woven flower. Press play and six years pass: stems grow while a patient is followed, a flower turns red if the cancer returns or she dies, and only a bud is left if her follow-up ends first.
+686 women joined a German breast cancer trial. Here each of them is a small porcelain flower. Press play and five years pass. A flower turns blue if the cancer returns or she dies, and only a bead is left if her follow-up ends first.
 
 ![The garden at month 30](images/garden.png)
 
-The buds matter most here. Half the difficulty of survival analysis is patients whose ending you never learn, and it is hard to see that in a table.
+The beads matter most here. Half the difficulty of survival analysis is patients whose ending you never learn, and it is hard to see that in a table.
 
 ## What is in it
 
@@ -41,10 +41,11 @@ node --test tests/survival.test.js
 | I want to change | Edit |
 |---|---|
 | Title, text, speed, garden layout, link to the main website | `site/config.js` |
-| Colours of the wool | the top of `site/wool.js` |
+| Colours of the porcelain | the top of `site/porcelain.js` |
 | Page style | `site/style.css` |
-| How a flower is drawn | `flower()` in `site/garden.js` |
-| How patients are grouped in the curves | `pipeline/sql/03_gold.sql`, then the options in `site/index.html` |
+| How a flower is drawn | `flower()` in `site/porcelain.js` |
+| When a flower changes, and the order in a bed | `site/garden.js` |
+| How patients are grouped in the curves | `pipeline/sql/03_gold.sql`, then `GROUPS` in `site/main.js` and the options in `site/index.html` |
 | What the model uses | `FEATURES` in `pipeline/model.py`, `03_gold.sql`, and `features()` in `site/survival.js` |
 
 After changing anything in `pipeline/`, run `python -m pipeline.run` and refresh the page.

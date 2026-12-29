@@ -1,185 +1,185 @@
-// Connects the controls, the garden and the charts.
+// Connects the controls, the garden, the curves and the model.
 (function () {
   const cfg = window.GARDEN_CONFIG, { patients, curves, model } = window.GARDEN_DATA;
   const S = window.Survival;
   const $ = (id) => document.getElementById(id);
+  const make = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text ?? "" }, props);
   const pct = (v) => Math.round(v * 100) + "%";
-  const state = { month: 0, playing: false, active: null, km: null };
+  const state = { month: cfg.startMonth, playing: false, beds: [], active: null, bed: null, chart: null };
 
   $("title").textContent = cfg.title;
   $("intro").textContent = cfg.intro;
-
   for (const id of ["home", "home-end"]) {
     $(id).href = cfg.home;
     $(id).textContent = id === "home" ? cfg.homeText : "Back to " + cfg.homeText;
   }
 
+  // ---- how the women can be grouped. The names must match the curves made by the pipeline.
+  const GROUPS = {
+    nodes: [["1 to 3 nodes", (p) => p.nodes <= 3, "light"], ["4 to 9 nodes", (p) => p.nodes > 3 && p.nodes < 10, "mid"],
+      ["10 or more nodes", (p) => p.nodes >= 10, "cobalt"]],
+    grade: [["Grade 1", (p) => p.grade === 1, "light"], ["Grade 2", (p) => p.grade === 2, "mid"], ["Grade 3", (p) => p.grade === 3, "cobalt"]],
+    therapy: [["Hormone therapy", (p) => p.therapy, "light"], ["No hormone therapy", (p) => !p.therapy, "cobalt"]],
+    all: [["All patients", () => true, "cobalt"]],
+  };
+  const NAMES = { nodes: (n) => n.replace("nodes", "affected lymph nodes") };
+
   // ---- the garden
-  const garden = new window.Garden($("garden"));
-  const mix = (p) => Loom.noise(p.id, 9);
-  const risks = new Map(patients.map((p) => [p.id, S.risk(model, p)]));
-  const orders = { random: mix, nodes: (p) => p.nodes, age: (p) => p.age, size: (p) => p.size, risk: (p) => risks.get(p.id) };
   function plant() {
-    const key = orders[$("order").value];
-    const sorted = [...patients].sort((a, b) => key(a) - key(b) || mix(a) - mix(b));
-    garden.plant(sorted, $("stage").clientWidth, innerWidth <= 860);
+    const key = $("group").value;
+    state.active = null;
+    state.beds = GROUPS[key].map(([name, test, glaze]) => {
+      const canvas = make("canvas", "", { tabIndex: 0 }), box = make("div", "", { className: "bed" }), head = make("div");
+      const bed = new Bed(canvas, patients.filter(test));
+      Object.assign(bed, { name, glaze, title: (NAMES[key] ?? String)(name), curve: curves[key][name], note: make("span") });
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", `${bed.title}: ${bed.patients.length} flowers, one per woman. Use the arrow keys to move between them.`);
+      head.append(make("h3", bed.title), bed.note);
+      box.append(head, canvas);
+      listen(bed);
+      return bed;
+    });
+    $("beds").replaceChildren(...state.beds.map((b) => b.canvas.parentNode));
+    size();
+  }
+  function size() {
+    const width = $("beds").clientWidth, columns = innerWidth <= 860 ? cfg.columnsOnPhone : cfg.columns;
+    for (const b of state.beds) b.size(width, columns);
+    drawCurves(); draw();
+  }
+  function when(month) {
+    const m = Math.floor(month + 1e-6), y = Math.floor(m / 12), rest = m % 12;
+    const n = (k, word) => `${k} ${word}${k === 1 ? "" : "s"}`;
+    return m === 0 ? "Start" : [y && n(y, "year"), rest && n(rest, "month")].filter(Boolean).join(", ");
   }
   function draw() {
-    garden.draw(state.month);
-    $("clock").textContent = "Month " + Math.floor(state.month);
+    for (const b of state.beds) {
+      b.draw(state.month, state.active);
+      b.note.replaceChildren(make("b", pct(S.stepAt(b.curve, state.month))), ` still well, from ${b.patients.length} women`);
+    }
+    $("clock").textContent = when(state.month);
     $("month").value = state.month;
-    const n = { blooming: 0, event: 0, closed: 0 };
-    for (const p of patients) n[S.stateAt(p, state.month)]++;
-    $("counts").replaceChildren(...[[n.blooming, "in bloom"], [n.event, "red"], [n.closed, "only a bud"]].map(([k, t]) => {
-      const row = document.createElement("span"), b = document.createElement("b");
-      b.textContent = k; row.append(b, t); return row;
-    }));
-    if (state.km) state.km.setCursor(state.month);
+    $("month").setAttribute("aria-valuetext", when(state.month));
+    if (state.chart) state.chart.cursor(state.month);
     showTip();
   }
   function showTip() {
-    const tip = $("tip"), mark = $("mark"), p = state.active;
-    tip.hidden = mark.hidden = !p;
+    const tip = $("tip"), p = state.active, bed = state.bed;
+    tip.hidden = !p;
     if (!p) return;
-    const months = (m) => `${Math.floor(m)} month${Math.floor(m) === 1 ? "" : "s"}`;
-    const what = { blooming: "No recurrence so far", event: `Recurrence or death after ${months(p.months)}`,
-      closed: `Follow-up ended after ${months(p.months)}` }[S.stateAt(p, state.month)];
-    const lines = [what, `Age ${p.age}, grade ${p.grade} tumour of ${p.size} mm`,
-      `${p.nodes} affected lymph node${p.nodes === 1 ? "" : "s"}, ${p.therapy ? "hormone therapy" : "no hormone therapy"}`,
-      `Model estimate: ${pct(S.curve(model, p)[36])} chance of three years without recurrence`];
-    tip.replaceChildren(...lines.map((t, i) => {
-      const e = document.createElement(i ? "div" : "strong"); e.textContent = t; return e;
-    }));
-    const b = garden.box(p), w = $("stage").clientWidth;
-    mark.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
-    tip.style.left = Math.max(0, Math.min(w - tip.offsetWidth, b.x + b.w / 2 - tip.offsetWidth / 2)) + "px";
-    tip.style.top = (b.y > tip.offsetHeight + 12 ? b.y - tip.offsetHeight - 10 : b.y + b.h + 10) + "px";
+    const lines = [
+      { blooming: "Still well", event: `Recurrence or death after ${when(p.months)}`, closed: `Follow-up ended after ${when(p.months)}` }[S.stateAt(p, state.month)],
+      `Age ${p.age}, grade ${p.grade} tumour of ${p.size} mm`,
+      `${p.nodes} affected lymph node${p.nodes === 1 ? "" : "s"}, ${p.therapy ? "hormone therapy" : "no hormone therapy"}`];
+    tip.replaceChildren(...lines.map((t, i) => make(i ? "div" : "strong", t)));
+    const outer = tip.parentNode.getBoundingClientRect(), b = bed.canvas.getBoundingClientRect(), [px, py] = bed.place(bed.patients.indexOf(p));
+    const x = b.left - outer.left + px, y = b.top - outer.top + py;
+    tip.style.left = Math.max(8, Math.min(outer.width - tip.offsetWidth - 8, x - tip.offsetWidth / 2)) + "px";
+    tip.style.top = y - tip.offsetHeight - bed.cell + "px";
   }
-  function setMonth(m) { state.month = Math.max(0, Math.min(cfg.lastMonth, m)); draw(); }
+  function listen(bed) {
+    const point = (p) => { if (p !== state.active) { state.active = p; state.bed = bed; draw(); } };
+    const c = bed.canvas;
+    c.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") point(bed.find(e)); });
+    c.addEventListener("click", (e) => point(bed.find(e)));
+    c.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") point(undefined); });
+    c.addEventListener("blur", () => point(undefined));
+    c.addEventListener("keydown", (e) => {
+      const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: bed.rows, ArrowLeft: -bed.rows }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const n = bed.patients.length, i = bed.patients.indexOf(state.active);
+      point(bed.patients[i < 0 ? 0 : (i + step + n) % n]);
+    });
+  }
 
+  // ---- time
+  function setMonth(m) { state.month = Math.max(0, Math.min(cfg.lastMonth, m)); draw(); }
   let last = 0;
   function tick(t) {
     if (!state.playing) return;
-    setMonth(state.month + ((t - last) / 1000) * (cfg.lastMonth / cfg.playSeconds));
+    setMonth(state.month + (t - last) / 1000 * cfg.lastMonth / cfg.playSeconds);
     last = t;
     if (state.month >= cfg.lastMonth) stop(); else requestAnimationFrame(tick);
   }
-  function stop() { state.playing = false; $("play").textContent = state.month >= cfg.lastMonth ? "Replay" : "Play"; }
+  function stop() { state.playing = false; $("play").textContent = "Play"; }
+  let played = false;
   $("play").onclick = () => {
     if (state.playing) return stop();
-    if (state.month >= cfg.lastMonth) state.month = 0;
-    state.playing = true; $("play").textContent = "Pause";
+    if (!played || state.month >= cfg.lastMonth) state.month = 0;   // the first time, start at the beginning
+    played = state.playing = true; $("play").textContent = "Pause";
     last = performance.now(); requestAnimationFrame(tick);
   };
   $("month").max = cfg.lastMonth;
-  $("month").oninput = (e) => { stop(); setMonth(+e.target.value); stop(); };
-  $("order").value = cfg.startOrder;
-  $("order").onchange = () => { plant(); draw(); };
+  $("month").oninput = (e) => { played = true; stop(); setMonth(+e.target.value); };
+  $("group").onchange = plant;
 
-  function point(p) { if (p !== state.active) { state.active = p; showTip(); } }
-  $("garden").addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") point(garden.find(e)); });
-  $("garden").addEventListener("click", (e) => point(garden.find(e)));
-  $("garden").addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") point(undefined); });
-  $("garden").addEventListener("blur", () => point(undefined));
-  $("garden").addEventListener("keydown", (e) => {
-    const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: garden.rows, ArrowLeft: -garden.rows }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    const n = patients.length, i = garden.sorted.indexOf(state.active);
-    point(garden.sorted[i < 0 ? 0 : (i + step + n) % n]);
-  });
-
-  // ---- Kaplan-Meier chart
-  const nodeOrder = ["1 to 3 nodes", "4 to 9 nodes", "10 or more nodes"];
-  function drawKm() {
-    const groups = curves[$("split").value];
-    const names = Object.keys(groups).sort((a, b) => nodeOrder.indexOf(a) - nodeOrder.indexOf(b));
-    const series = names.map((name) => ({
-      name, step: true, months: groups[name].months, at: (m) => S.stepAt(groups[name], m),
-    }));
-    state.km = window.Charts.lineChart($("km"), {
-      series, lastMonth: cfg.lastMonth, onMonth: (m) => { stop(); setMonth(m); stop(); },
+  // ---- the curves
+  function drawCurves() {
+    const end = (b) => S.stepAt(b.curve, cfg.lastMonth), sorted = [...state.beds].sort((a, b) => end(b) - end(a));
+    const best = sorted[0], worst = sorted.at(-1), women = (b) => `women with ${b.title[0].toLowerCase() + b.title.slice(1)}`.replace("with no hormone therapy", "without hormone therapy");
+    $("km-title").textContent = best === worst ? `After five years, ${pct(end(best))} of the women are still well`
+      : `After five years, ${pct(end(best))} of ${women(best)} are still well. For ${women(worst)} it is ${pct(end(worst))}.`;
+    state.chart = lineChart($("km"), {
+      label: $("km-title").textContent, right: innerWidth <= 860 ? 118 : 170, height: innerWidth <= 860 ? 340 : 440,
+      x: { from: 0, to: cfg.lastMonth, ticks: [0, 12, 24, 36, 48, 60].map((m) => [m, m === 0 ? "Start" : m === 60 ? "5 years" : m / 12]) },
+      y: { from: 0, to: 1, ticks: [0, .5, 1].map((v) => [v, pct(v)]) },
+      lines: state.beds.map((b) => {
+        const points = Array.from({ length: cfg.lastMonth + 1 }, (_, m) => [m, S.stepAt(b.curve, m)]);   // one point a month
+        return { points, glaze: b.glaze, main: b.glaze === "cobalt", end: [pct(end(b)), b.name] };
+      }),
+      onMove: (m) => { played = true; stop(); setMonth(m); },
+      tip: (m) => [when(m), ...state.beds.map((b) => `${pct(S.stepAt(b.curve, m))}, ${b.name}`)],
     });
-    state.km.setCursor(state.month);
-    $("km-table").replaceChildren(table(["", "1 year", "3 years", "5 years"],
-      series.map((s) => [s.name, ...[12, 36, 60].map((m) => pct(s.at(m)))])));
-  }
-  $("split").onchange = drawKm;
-
-  function table(head, rows) {
-    const t = document.createElement("table");
-    const add = (cells, tag, parent) => {
-      const tr = document.createElement("tr");
-      for (const c of cells) { const e = document.createElement(tag); e.textContent = c; tr.append(e); }
-      parent.append(tr);
-    };
-    add(head, "th", t.createTHead());
-    const body = t.createTBody();
-    rows.forEach((r) => add(r, "td", body));
-    return t;
   }
 
-  // ---- plant your own
-  const FIELDS = [
-    ["age", "Age", 25, 80, 52], ["size", "Tumour size (mm)", 5, 100, 25],
-    ["nodes", "Affected lymph nodes", 1, 30, 3], ["pr", "Progesterone receptor", 0, 500, 33],
-    ["er", "Oestrogen receptor", 0, 500, 36],
-  ];
-  const mine = { grade: 2, post: false, therapy: false, months: Infinity };
-  function label(text, control) {
-    const l = document.createElement("label"), s = document.createElement("span");
-    s.append(text); l.append(s, control); $("planter").append(l); return s;
+  // ---- try the model
+  const me = { age: 52, size: 25, nodes: 3, pr: 33, er: 36, grade: 2, therapy: false, post: false };
+  function field(text, control) { const l = make("label"), s = make("span", text); l.append(s, control); $("form").append(l); return s; }
+  for (const [key, text, min, max] of [["nodes", "Affected lymph nodes", 1, 30], ["size", "Tumour size in mm", 5, 100],
+    ["age", "Age", 25, 80], ["pr", "Progesterone receptor", 0, 500], ["er", "Oestrogen receptor", 0, 500]]) {
+    const input = make("input", "", { type: "range", min, max, value: me[key] }), out = make("b", " " + me[key]);
+    field(text, input).append(out);
+    input.oninput = () => { me[key] = +input.value; out.textContent = " " + input.value; drawMe(); };
   }
-  for (const [key, text, min, max, start] of FIELDS) {
-    mine[key] = start;
-    const input = Object.assign(document.createElement("input"), { type: "range", min, max, value: start });
-    const out = document.createElement("b"); out.textContent = " " + start;
-    label(text, input).append(out);
-    input.oninput = () => { mine[key] = +input.value; out.textContent = " " + input.value; drawMine(); };
+  function choice(text, options, start, set) {
+    const select = make("select");
+    options.forEach((t, i) => select.add(new Option(t, i)));
+    select.value = start;
+    select.onchange = () => { set(+select.value); drawMe(); };
+    field(text, select);
   }
-  function choice(text, options, set) {
-    const sel = document.createElement("select");
-    options.forEach(([v, t]) => sel.add(new Option(t, v)));
-    sel.onchange = () => { set(sel.value); drawMine(); };
-    label(text, sel);
-    return sel;
-  }
-  choice("Tumour grade", [["1", "Grade 1"], ["2", "Grade 2"], ["3", "Grade 3"]], (v) => { mine.grade = +v; }).value = "2";
-  choice("Hormone therapy", [["no", "No"], ["yes", "Yes"]], (v) => { mine.therapy = v === "yes"; });
-  choice("Menopause", [["pre", "Before"], ["post", "After"]], (v) => { mine.post = v === "post"; });
-  $("planter").onsubmit = (e) => e.preventDefault();
+  choice("Tumour grade", ["Grade 1", "Grade 2", "Grade 3"], 1, (i) => { me.grade = i + 1; });
+  choice("Hormone therapy", ["No", "Yes"], 0, (i) => { me.therapy = i === 1; });
+  choice("Menopause", ["Before", "After"], 0, (i) => { me.post = i === 1; });
+  $("form").onsubmit = (e) => e.preventDefault();
 
-  function drawMine() {
-    const c = S.curve(model, mine);
-    window.Garden.swatch($("planted"), mine, 48, 130, 11, true);
-    $("answer").textContent = `${pct(c[36])} chance of three years without recurrence, and ${pct(c[60])} of five. ` +
-      `For the average patient it is ${pct(model.baseline[36])} and ${pct(model.baseline[60])}.`;
-    const line = (curve) => (m) => curve[Math.round(m)];
-    window.Charts.lineChart($("predicted"), {
-      lastMonth: cfg.lastMonth,
-      series: [
-        { name: "Your flower", months: model.months, at: line(c) },
-        { name: "Average patient", months: model.months, at: line(model.baseline) },
-      ],
-    }).setCursor(36);
+  function drawMe() {
+    const chance = S.curve(model, me), five = Math.round(chance[60] * 100);
+    $("answer").textContent = `Of 100 women like her, about ${five} would still be well after five years`;
+    $("compare").textContent = `After three years it would be ${Math.round(chance[36] * 100)}. ` +
+      `For the average woman in the trial it is ${Math.round(model.baseline[36] * 100)} after three years and ${Math.round(model.baseline[60] * 100)} after five.`;
+    const c = $("hundred"), columns = 20, cell = Math.min(34, c.parentNode.clientWidth / columns), ctx = Porcelain.fit(c, cell * columns, cell * 5);
+    for (let i = 0; i < 100; i++)   // filled column by column, like the garden
+      Porcelain.flower(ctx, (Math.floor(i / 5) + .5) * cell, (i % 5 + .5) * cell, Math.round(cell * 4.4) / 10, i < 100 - five ? "cobalt" : "white");
   }
 
-  // ---- model quality
-  $("scores").append(table(["Model", "Pairs ranked correctly", "Brier error"],
-    model.scores.map((s) => [s.model, pct(s.cIndex), s.brier.toFixed(3)])));
+  // ---- how good it is
+  const cox = model.scores.find((s) => s.model === "Cox model");
+  $("score-title").textContent = `The model ranks ${pct(cox.cIndex)} of pairs correctly`;
+  for (const s of model.scores) {
+    const li = make("li"), row = make("div");
+    row.append(make("span", s.model), make("b", pct(s.cIndex)));
+    li.append(row, Porcelain.rod(s.cIndex, s === cox ? "cobalt" : "light"));
+    $("scores").append(li);
+  }
 
   // ---- start
-  const KEYS = {
-    bloom: { nodes: 5 }, event: { nodes: 5, event: true }, closed: { nodes: 5 },
-    therapy: { nodes: 5, therapy: true }, many: { nodes: 12 },
-  };
   for (const c of document.querySelectorAll("[data-key]")) {
-    const kind = c.dataset.key, over = kind === "event" || kind === "closed";
-    window.Garden.swatch(c, { ...KEYS[kind], months: over ? 20 : 99 }, 24, 40);
+    const kind = c.dataset.key, p = { months: kind === "blooming" ? 99 : 0, event: kind === "event" };
+    drawPatient(Porcelain.fit(c, 34, 34), 17, 17, 13, p, 50);
   }
-  function resize() { plant(); draw(); drawKm(); drawMine(); }
-  resize();
+  plant(); drawMe();
   let width = innerWidth;
-  addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; resize(); } });
-  document.fonts.ready.then(() => { drawKm(); drawMine(); });
+  addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; size(); drawMe(); } });
 })();
