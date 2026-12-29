@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survival Garden</title>
+<meta name="description" content="686 breast cancer trial patients drawn as a garden, with a survival model you can try.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <p id="intro"></p>
+  </header>
+
+  <section class="garden" aria-label="The garden">
+    <div class="controls">
+      <button id="play" type="button">Play</button>
+      <label class="time">
+        <span id="clock">Month 0</span>
+        <input id="month" type="range" min="0" step="0.1" value="0" aria-label="Month">
+      </label>
+      <label>Order
+        <select id="order">
+          <option value="random">Mixed</option>
+          <option value="nodes">Fewest to most lymph nodes</option>
+          <option value="age">Youngest to oldest</option>
+          <option value="size">Smallest to largest tumour</option>
+          <option value="risk">Lowest to highest model risk</option>
+        </select>
+      </label>
+    </div>
+    <div class="stage">
+      <canvas id="garden" tabindex="0" role="img" aria-label="686 flowers, one per patient. Use the arrow keys to move between flowers."></canvas>
+      <div id="tip" class="tip" hidden></div>
+    </div>
+    <ul class="legend">
+      <li><i class="dot therapy"></i>Had hormone therapy</li>
+      <li><i class="dot none"></i>No hormone therapy</li>
+      <li><canvas id="key-seed" width="44" height="44"></canvas>Gone to seed: the cancer returned or the patient died</li>
+      <li><canvas id="key-closed" width="44" height="44"></canvas>Closed: follow-up ended first, so we don't know what came next</li>
+    </ul>
+    <p class="note" id="counts" aria-live="off"></p>
+    <p class="note">More petals means more affected lymph nodes. Longer petals mean a larger tumour. Stems grow for as long as a patient is followed.</p>
+  </section>
+
+  <section class="two">
+    <div>
+      <h2>How many stay recurrence-free</h2>
+      <p class="note">Kaplan-Meier curves. They use closed flowers for as long as those patients were followed.</p>
+      <label>Split by
+        <select id="split">
+          <option value="therapy">Hormone therapy</option>
+          <option value="nodes">Lymph nodes</option>
+          <option value="grade">Tumour grade</option>
+          <option value="all">Everyone together</option>
+        </select>
+      </label>
+      <div class="chart" id="km"></div>
+      <ul class="legend" id="km-legend"></ul>
+      <details><summary>Show as a table</summary><div id="km-table"></div></details>
+    </div>
+
+    <div>
+      <h2>Plant your own</h2>
+      <p class="note">Change the values and the model redraws its estimate. The grey line is the average patient.</p>
+      <form id="planter"></form>
+      <div class="planted">
+        <canvas id="planted" aria-hidden="true"></canvas>
+        <p id="answer"></p>
+      </div>
+      <div class="chart" id="predicted"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How far to trust the model</h2>
+    <div id="scores"></div>
+    <p class="note" id="score-note"></p>
+    <p class="note">This is a learning project on trial data from before 1994. It is not medical advice, and switching hormone therapy on or off above shows an association in this data, not what treatment would do for one person.</p>
+    <p class="note">Data: German Breast Cancer Study Group 2 (Schumacher et al., 1994), 686 patients.</p>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="data/garden-data.js"></script>
+<script src="survival.js"></script>
+<script src="garden.js"></script>
+<script src="charts.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

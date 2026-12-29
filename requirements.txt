@@ -1,0 +1,5 @@
+duckdb>=1.1
+pandas>=2.2,<3
+lifelines>=0.30
+scikit-survival>=0.24
+pytest
