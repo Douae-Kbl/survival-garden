@@ -1,8 +1,8 @@
 @font-face { font-family: "Gulax"; src: url(fonts/Gulax-Regular.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: "Sporting"; src: url(fonts/SportingGrotesque-Regular.woff2) format("woff2"); font-display: swap; }
 
-/* Pink snow, like the simple version of the main website. The marks are in snow.js. */
-:root { --snow: #efd6e8; --ink: #3d1650; --quiet: #6a4480; --groove: #c4a0d8; --edge: #a583c8; --light: #fff3ea; --pink: #ff93a4; --side: max(7vw, 24px); }
+/* White snow, like the simple version of the main website. The marks are in snow.js. */
+:root { --snow: #ffffff; --ink: #3d1650; --quiet: #6a4480; --groove: #c4a0d8; --edge: #a583c8; --light: #eadcf1; --pink: #ff93a4; --side: max(7vw, 24px); }
 
 * { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; }

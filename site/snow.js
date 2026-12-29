@@ -1,4 +1,4 @@
-// Marks for a page of pink snow, like the simple version of the main website.
+// Marks for a page of white snow, like the simple version of the main website.
 // Things are either laid on the snow (a flower, a disc) or pressed into it (a print, a line).
 //   Snow.fit(canvas, width, height)             sets the size and returns a sharp drawing context
 //   Snow.disc(ctx, x, y, radius, "red")         lies on the snow
@@ -6,7 +6,7 @@
 //   Snow.flower(ctx, x, y, radius, colour)      a flower, or the print it left if there is no colour
 //   Snow.bar(share, "red")                      a bar, filled from 0 to 1, as a page element
 const Snow = (() => {
-  const SNOW = "#efd6e8", LIGHT = "#fff3ea";
+  const SNOW = "#ffffff", LIGHT = "#eadcf1";
   // Each paint: the colour, and the darker edge it gets where it is pressed in
   const PAINT = {
     lilac: ["#c4a0d8", "#a583c8"],
@@ -25,7 +25,7 @@ const Snow = (() => {
     return ctx;
   }
 
-  const circle = (ctx, x, y, r, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+  const circle = (ctx, x, y, r, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, 7); ctx.fill(); };
   const petals = (ctx, x, y, r, colour) => {
     for (let i = 0; i < 5; i++) {
       const a = i * Math.PI * 2 / 5 - Math.PI / 2;

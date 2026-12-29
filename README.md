@@ -1,6 +1,6 @@
 # Survival Garden
 
-686 women joined a German breast cancer trial. Here each of them is a red flower on pink snow. Press play and five years pass. If the cancer returns or she dies, the flower leaves a print in the snow. If her follow-up ends first, only a small dot is left.
+686 women joined a German breast cancer trial. Here each of them is a red flower on white snow. Press play and five years pass. If the cancer returns or she dies, the flower leaves a print in the snow. If her follow-up ends first, only a small dot is left.
 
 ![The garden at month 30](images/garden.png)
 
