@@ -50,7 +50,7 @@
   function when(month) {
     const m = Math.floor(month + 1e-6), y = Math.floor(m / 12), rest = m % 12;
     const n = (k, word) => `${k} ${word}${k === 1 ? "" : "s"}`;
-    return m === 0 && !small ? "Start" : [y && n(y, "year"), rest && n(rest, "month")].filter(Boolean).join(", ");
+    return m === 0 ? "Start" : [y && n(y, "year"), rest && n(rest, "month")].filter(Boolean).join(", ");
   }
   function draw() {
     for (const b of state.beds) {
