@@ -10,28 +10,28 @@
   $("title").textContent = cfg.title;
   $("intro").textContent = cfg.intro;
   for (const id of ["home", "home-end"]) {
-    $(id).href = cfg.home;
+    $(id).href = location.hash === "#walk" ? cfg.homeFromWalk : cfg.home;
     $(id).textContent = id === "home" ? cfg.homeText : "Back to " + cfg.homeText;
   }
 
   // ---- how the women can be grouped. The names must match the curves made by the pipeline.
   const GROUPS = {
-    nodes: [["1 to 3 nodes", (p) => p.nodes <= 3, "light"], ["4 to 9 nodes", (p) => p.nodes > 3 && p.nodes < 10, "mid"],
-      ["10 or more nodes", (p) => p.nodes >= 10, "cobalt"]],
-    grade: [["Grade 1", (p) => p.grade === 1, "light"], ["Grade 2", (p) => p.grade === 2, "mid"], ["Grade 3", (p) => p.grade === 3, "cobalt"]],
-    therapy: [["Hormone therapy", (p) => p.therapy, "light"], ["No hormone therapy", (p) => !p.therapy, "cobalt"]],
-    all: [["All patients", () => true, "cobalt"]],
+    nodes: [["1 to 3 nodes", (p) => p.nodes <= 3, "red"], ["4 to 9 nodes", (p) => p.nodes > 3 && p.nodes < 10, "teal"],
+      ["10 or more nodes", (p) => p.nodes >= 10, "plum"]],
+    grade: [["Grade 1", (p) => p.grade === 1, "red"], ["Grade 2", (p) => p.grade === 2, "teal"], ["Grade 3", (p) => p.grade === 3, "plum"]],
+    therapy: [["Hormone therapy", (p) => p.therapy, "red"], ["No hormone therapy", (p) => !p.therapy, "plum"]],
+    all: [["All patients", () => true, "red"]],
   };
-  const NAMES = { nodes: (n) => n.replace("nodes", "affected lymph nodes") };
+  const NAMES = { nodes: (n) => n.replace("nodes", "affected nodes") };
 
   // ---- the garden
   function plant() {
     const key = $("group").value;
     state.active = null;
-    state.beds = GROUPS[key].map(([name, test, glaze]) => {
+    state.beds = GROUPS[key].map(([name, test, paint]) => {
       const canvas = make("canvas", "", { tabIndex: 0 }), box = make("div", "", { className: "bed" }), head = make("div");
       const bed = new Bed(canvas, patients.filter(test));
-      Object.assign(bed, { name, glaze, title: (NAMES[key] ?? String)(name), curve: curves[key][name], note: make("span") });
+      Object.assign(bed, { name, paint, title: (NAMES[key] ?? String)(name), curve: curves[key][name], note: make("span") });
       canvas.setAttribute("role", "img");
       canvas.setAttribute("aria-label", `${bed.title}: ${bed.patients.length} flowers, one per woman. Use the arrow keys to move between them.`);
       head.append(make("h3", bed.title), bed.note);
@@ -50,12 +50,12 @@
   function when(month) {
     const m = Math.floor(month + 1e-6), y = Math.floor(m / 12), rest = m % 12;
     const n = (k, word) => `${k} ${word}${k === 1 ? "" : "s"}`;
-    return m === 0 ? "Start" : [y && n(y, "year"), rest && n(rest, "month")].filter(Boolean).join(", ");
+    return m === 0 && !small ? "Start" : [y && n(y, "year"), rest && n(rest, "month")].filter(Boolean).join(", ");
   }
   function draw() {
     for (const b of state.beds) {
       b.draw(state.month, state.active);
-      b.note.replaceChildren(make("b", pct(S.stepAt(b.curve, state.month))), ` still well, from ${b.patients.length} women`);
+      b.note.replaceChildren(make("b", pct(S.stepAt(b.curve, state.month))), ` of ${b.patients.length} women still well`);
     }
     $("clock").textContent = when(state.month);
     $("month").value = state.month;
@@ -117,16 +117,17 @@
   // ---- the curves
   function drawCurves() {
     const end = (b) => S.stepAt(b.curve, cfg.lastMonth), sorted = [...state.beds].sort((a, b) => end(b) - end(a));
-    const best = sorted[0], worst = sorted.at(-1), women = (b) => `women with ${b.title[0].toLowerCase() + b.title.slice(1)}`.replace("with no hormone therapy", "without hormone therapy");
-    $("km-title").textContent = best === worst ? `After five years, ${pct(end(best))} of the women are still well`
-      : `After five years, ${pct(end(best))} of ${women(best)} are still well. For ${women(worst)} it is ${pct(end(worst))}.`;
+    const best = sorted[0], worst = sorted.at(-1), low = (b) => b.title[0].toLowerCase() + b.title.slice(1);
+    $("km-title").textContent = best === worst ? `After five years, ${pct(end(best))} are still well`
+      : `After five years, ${pct(end(best))} are still well with ${low(best)}. With ${low(worst)}, it is ${pct(end(worst))}.`.replace("With no", "Without");
+    const small = innerWidth <= 860, short = (name) => (small ? name.replace(/ nodes$/, "").replace(/hormone therapy/i, "therapy").replace(/^t/, "T") : name);
     state.chart = lineChart($("km"), {
-      label: $("km-title").textContent, right: innerWidth <= 860 ? 118 : 170, height: innerWidth <= 860 ? 340 : 440,
-      x: { from: 0, to: cfg.lastMonth, ticks: [0, 12, 24, 36, 48, 60].map((m) => [m, m === 0 ? "Start" : m === 60 ? "5 years" : m / 12]) },
+      label: $("km-title").textContent, right: small ? 108 : 190, height: small ? 340 : 440,
+      x: { from: 0, to: cfg.lastMonth, ticks: [0, 12, 24, 36, 48, 60].map((m) => [m, m === 0 && !small ? "Start" : m === 60 && !small ? "5 years" : m / 12]) },
       y: { from: 0, to: 1, ticks: [0, .5, 1].map((v) => [v, pct(v)]) },
       lines: state.beds.map((b) => {
         const points = Array.from({ length: cfg.lastMonth + 1 }, (_, m) => [m, S.stepAt(b.curve, m)]);   // one point a month
-        return { points, glaze: b.glaze, main: b.glaze === "cobalt", end: [pct(end(b)), b.name] };
+        return { points, paint: b.paint, end: [pct(end(b)), short(b.name)], width: small ? 9 : 11 };
       }),
       onMove: (m) => { played = true; stop(); setMonth(m); },
       tip: (m) => [when(m), ...state.beds.map((b) => `${pct(S.stepAt(b.curve, m))}, ${b.name}`)],
@@ -159,9 +160,9 @@
     $("answer").textContent = `Of 100 women like her, about ${five} would still be well after five years`;
     $("compare").textContent = `After three years it would be ${Math.round(chance[36] * 100)}. ` +
       `For the average woman in the trial it is ${Math.round(model.baseline[36] * 100)} after three years and ${Math.round(model.baseline[60] * 100)} after five.`;
-    const c = $("hundred"), columns = 20, cell = Math.min(34, c.parentNode.clientWidth / columns), ctx = Porcelain.fit(c, cell * columns, cell * 5);
+    const c = $("hundred"), columns = 20, cell = Math.min(34, c.parentNode.clientWidth / columns), ctx = Snow.fit(c, cell * columns, cell * 5);
     for (let i = 0; i < 100; i++)   // filled column by column, like the garden
-      Porcelain.flower(ctx, (Math.floor(i / 5) + .5) * cell, (i % 5 + .5) * cell, Math.round(cell * 4.4) / 10, i < 100 - five ? "cobalt" : "white");
+      Snow.flower(ctx, (Math.floor(i / 5) + .5) * cell, (i % 5 + .5) * cell, Math.round(cell * 4.4) / 10, i < 100 - five ? undefined : Snow.PETALS[i * 7 % 4]);
   }
 
   // ---- how good it is
@@ -170,14 +171,14 @@
   for (const s of model.scores) {
     const li = make("li"), row = make("div");
     row.append(make("span", s.model), make("b", pct(s.cIndex)));
-    li.append(row, Porcelain.rod(s.cIndex, s === cox ? "cobalt" : "light"));
+    li.append(row, Snow.bar(s.cIndex, s === cox ? "red" : "plum"));
     $("scores").append(li);
   }
 
   // ---- start
   for (const c of document.querySelectorAll("[data-key]")) {
-    const kind = c.dataset.key, p = { months: kind === "blooming" ? 99 : 0, event: kind === "event" };
-    drawPatient(Porcelain.fit(c, 34, 34), 17, 17, 13, p, 50);
+    const kind = c.dataset.key, p = { id: 1, months: kind === "blooming" ? 99 : 0, event: kind === "event" };
+    drawPatient(Snow.fit(c, 36, 36), 17, 17, 14, p, 50);
   }
   plant(); drawMe();
   let width = innerWidth;

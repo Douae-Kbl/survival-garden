@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Survival Garden</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="686 breast cancer trial patients as porcelain flowers, with a survival model you can try.">
+<meta name="description" content="686 breast cancer trial patients as flowers on the snow, with a survival model you can try.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -21,7 +21,7 @@
       <input id="month" type="range" min="0" step="0.1" value="0" aria-label="Months since joining the trial">
       <label class="pick">Group by
         <select id="group">
-          <option value="nodes">Affected lymph nodes</option>
+          <option value="nodes">Affected nodes</option>
           <option value="grade">Tumour grade</option>
           <option value="therapy">Hormone therapy</option>
           <option value="all">No groups</option>
@@ -31,7 +31,7 @@
     <ul class="key">
       <li><canvas data-key="blooming"></canvas>Still well</li>
       <li><canvas data-key="event"></canvas>The cancer returned or she died</li>
-      <li><canvas data-key="closed"></canvas>Follow-up ended, so we do not know</li>
+      <li><canvas data-key="closed"></canvas>Follow-up ended, we do not know</li>
     </ul>
     <div id="beds"></div>
     <div id="tip" class="tip" role="status" hidden></div>
@@ -39,15 +39,13 @@
 
   <section>
     <h2 id="km-title"></h2>
-    <p>Share of women who are alive and free of recurrence. Move along the chart and the garden above follows.</p>
-    <div class="chart" id="km"></div>
-    <p class="small">Kaplan-Meier estimates. A woman whose follow-up ended still counts for as long as she was followed.</p>
+        <div class="chart" id="km"></div>
+    <p class="small">Share of women who are alive and free of recurrence (Kaplan-Meier estimates).</p>
   </section>
 
   <section>
     <h2>Try the model</h2>
-    <p>Describe a patient and the model estimates how women like her do.</p>
-    <div class="try">
+        <div class="try">
       <form id="form"></form>
       <div>
         <h3 id="answer"></h3>
@@ -59,18 +57,17 @@
 
   <section>
     <h2 id="score-title"></h2>
-    <p>Take two women at random. How often does the model know which of them will have a recurrence first? A coin flip is right half of the time.</p>
+    <p>Take two women. How often does it know who will have a recurrence first? A coin flip would be right half of the time.</p>
     <ul id="scores"></ul>
-    <p class="small">Measured on patients each model had not seen, with 5-fold cross-validation repeated 5 times. The random forest is no better in any way that matters, so this page uses the simpler Cox model.</p>
-    <p class="small">This is a learning project on a trial published in 1994, not medical advice. Switching hormone therapy on or off shows an association in this data. It does not say what treatment would do for one person.</p>
-    <p class="small">Data: German Breast Cancer Study Group 2, Schumacher et al., Journal of Clinical Oncology, 1994.</p>
+    <p class="small">Measured on patients the models had not seen. The random forest is hardly better, so this page uses the simpler Cox model.</p>
+    <p class="small">This is a learning project, not medical advice. The effect of hormone therapy here is an association in the data, not what it would do for one person. Data: German Breast Cancer Study Group 2, Schumacher et al., Journal of Clinical Oncology, 1994.</p>
   </section>
 </main>
 <footer><a id="home-end"></a></footer>
 <script src="config.js"></script>
 <script src="data/garden-data.js"></script>
 <script src="survival.js"></script>
-<script src="porcelain.js"></script>
+<script src="snow.js"></script>
 <script src="chart.js"></script>
 <script src="garden.js"></script>
 <script src="main.js"></script>

@@ -1,21 +1,20 @@
-// One bed of porcelain flowers, one flower per patient. The glaze is in porcelain.js.
+// One bed of flowers on the snow, one flower per patient. How a flower looks is in snow.js.
 (function () {
   const S = window.Survival;
 
-  // One flower. `month` decides whether it is white, blue or only a bead.
+  // One patient: a flower, the print it left behind, or a small dot when nobody knows.
   function drawPatient(ctx, x, y, r, p, month) {
     const state = S.stateAt(p, month);
-    if (state === "closed") return Porcelain.bead(ctx, x, y, r * .3, "pale");
-    Porcelain.flower(ctx, x, y, r, "white");
-    if (state === "event") {
-      ctx.globalAlpha = Math.min(1, month - p.months);   // the blue glaze takes one month to appear
-      Porcelain.flower(ctx, x, y, r, "cobalt");
-      ctx.globalAlpha = 1;
-    }
+    if (state === "closed") return Snow.circle(ctx, x, y, r * .28, Snow.PAINT.lilac[1]);
+    if (state === "blooming") return Snow.flower(ctx, x, y, r, Snow.PETALS[p.id % 4]);
+    Snow.flower(ctx, x, y, r);
+    ctx.globalAlpha = Math.max(0, 1 - (month - p.months));   // the flower takes one month to disappear
+    if (ctx.globalAlpha > 0) Snow.flower(ctx, x, y, r, Snow.PETALS[p.id % 4]);
+    ctx.globalAlpha = 1;
   }
 
   // Recurrences first, in the order they happened, then everyone else, longest followed first.
-  // So blue spreads from the left, beads spread from the right, and what stays white is easy to see.
+  // So prints spread from the left, dots spread from the right, and the flowers that are left are easy to see.
   const order = (a, b) => b.event - a.event || (a.event ? a.months - b.months : b.months - a.months);
 
   class Bed {
@@ -27,7 +26,7 @@
     size(width, columns) {
       this.cell = width / columns;
       this.rows = Math.ceil(this.patients.length / columns);
-      this.ctx = Porcelain.fit(this.canvas, width, this.rows * this.cell + 6);   // 6 more for the last shadow
+      this.ctx = Snow.fit(this.canvas, width, this.rows * this.cell + 6);   // 6 more for the last shadow
       this.width = width;
     }
 
