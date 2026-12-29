@@ -1,10 +1,10 @@
 # Survival Garden
 
-686 women joined a German breast cancer trial. Here each of them is a flower. Press play and six years pass: stems grow while a patient is followed, a flower goes to seed if the cancer returns or she dies, and it closes if follow-up ends first.
+686 women joined a German breast cancer trial. Here each of them is a small woven flower. Press play and six years pass: stems grow while a patient is followed, a flower turns red if the cancer returns or she dies, and only a bud is left if her follow-up ends first.
 
 ![The garden at month 30](images/garden.png)
 
-The closed flowers are the reason I like this picture. Half the difficulty of survival analysis is patients whose ending you never learn, and it is hard to see that in a table.
+The buds matter most here. Half the difficulty of survival analysis is patients whose ending you never learn, and it is hard to see that in a table.
 
 ## What is in it
 
@@ -40,9 +40,10 @@ node --test tests/survival.test.js
 
 | I want to change | Edit |
 |---|---|
-| Title, text, speed, petal and stem sizes | `site/config.js` |
-| Colours | the top of `site/style.css` |
-| How a flower is drawn | `drawFlower()` in `site/garden.js` |
+| Title, text, speed, garden layout, link to the main website | `site/config.js` |
+| Colours of the wool | the top of `site/wool.js` |
+| Page style | `site/style.css` |
+| How a flower is drawn | `flower()` in `site/garden.js` |
 | How patients are grouped in the curves | `pipeline/sql/03_gold.sql`, then the options in `site/index.html` |
 | What the model uses | `FEATURES` in `pipeline/model.py`, `03_gold.sql`, and `features()` in `site/survival.js` |
 

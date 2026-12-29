@@ -20,10 +20,10 @@ test("curves start at 1 and never go up", () => {
   for (let i = 1; i < c.length; i++) assert.ok(c[i] <= c[i - 1]);
 });
 
-test("a patient who left early closes, one with an event goes to seed", () => {
+test("a patient who left early closes, one with an event turns red", () => {
   assert.strictEqual(S.stateAt({ months: 10, event: false }, 9), "blooming");
   assert.strictEqual(S.stateAt({ months: 10, event: false }, 10), "closed");
-  assert.strictEqual(S.stateAt({ months: 10, event: true }, 10), "seed");
+  assert.strictEqual(S.stateAt({ months: 10, event: true }, 10), "event");
 });
 
 test("step curve is 1 before the first event", () => {

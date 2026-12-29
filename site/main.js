@@ -1,56 +1,59 @@
 // Connects the controls, the garden and the charts.
 (function () {
   const cfg = window.GARDEN_CONFIG, { patients, curves, model } = window.GARDEN_DATA;
-  const S = window.Survival, G = window.Garden;
+  const S = window.Survival;
   const $ = (id) => document.getElementById(id);
   const pct = (v) => Math.round(v * 100) + "%";
-  const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)"];
-  const state = { month: 0, playing: false, active: null, places: [], km: null };
+  const state = { month: 0, playing: false, active: null, km: null };
 
   $("title").textContent = cfg.title;
   $("intro").textContent = cfg.intro;
 
+  for (const id of ["home", "home-end"]) {
+    $(id).href = cfg.home;
+    $(id).textContent = id === "home" ? cfg.homeText : "Back to " + cfg.homeText;
+  }
+
   // ---- the garden
-  const byId = new Map(patients.map((p) => [p.id, p]));
+  const garden = new window.Garden($("garden"));
+  const mix = (p) => Loom.noise(p.id, 9);
   const risks = new Map(patients.map((p) => [p.id, S.risk(model, p)]));
-  const orders = {
-    random: (p) => G.noise(p.id, 9), nodes: (p) => p.nodes, age: (p) => p.age,
-    size: (p) => p.size, risk: (p) => risks.get(p.id),
-  };
-  function place() {
+  const orders = { random: mix, nodes: (p) => p.nodes, age: (p) => p.age, size: (p) => p.size, risk: (p) => risks.get(p.id) };
+  function plant() {
     const key = orders[$("order").value];
-    const sorted = [...patients].sort((a, b) => key(a) - key(b) || G.noise(a.id, 9) - G.noise(b.id, 9));
-    const rank = new Map(sorted.map((p, i) => [p.id, i]));
-    state.places = G.layout(patients, rank, $("garden").clientWidth, $("garden").clientHeight);
+    const sorted = [...patients].sort((a, b) => key(a) - key(b) || mix(a) - mix(b));
+    garden.plant(sorted, $("stage").clientWidth, innerWidth <= 860);
   }
   function draw() {
-    const spot = G.drawGarden($("garden"), state.places, state.month, cfg.lastMonth, state.active);
+    garden.draw(state.month);
     $("clock").textContent = "Month " + Math.floor(state.month);
     $("month").value = state.month;
-    const n = { blooming: 0, seed: 0, closed: 0 };
+    const n = { blooming: 0, event: 0, closed: 0 };
     for (const p of patients) n[S.stateAt(p, state.month)]++;
-    $("counts").textContent = `${n.blooming} still in bloom, ${n.seed} gone to seed, ${n.closed} closed.`;
+    $("counts").replaceChildren(...[[n.blooming, "in bloom"], [n.event, "red"], [n.closed, "only a bud"]].map(([k, t]) => {
+      const row = document.createElement("span"), b = document.createElement("b");
+      b.textContent = k; row.append(b, t); return row;
+    }));
     if (state.km) state.km.setCursor(state.month);
-    showTip(spot);
+    showTip();
   }
-  function showTip(spot) {
-    const tip = $("tip");
-    if (!spot) { tip.hidden = true; return; }
-    const p = byId.get(state.active), now = S.stateAt(p, state.month);
-    const what = { blooming: "Recurrence-free so far",
-      seed: `Recurrence or death at month ${Math.floor(p.months)}`,
-      closed: `Follow-up ended at month ${Math.floor(p.months)}` }[now];
-    const lines = [what, `Age ${p.age}, grade ${p.grade} tumour, ${p.size} mm`,
-      `${p.nodes} affected lymph node${p.nodes === 1 ? "" : "s"}`,
-      p.therapy ? "Had hormone therapy" : "No hormone therapy",
-      `Model: ${pct(S.curve(model, p)[36])} chance of 3 recurrence-free years`];
+  function showTip() {
+    const tip = $("tip"), mark = $("mark"), p = state.active;
+    tip.hidden = mark.hidden = !p;
+    if (!p) return;
+    const months = (m) => `${Math.floor(m)} month${Math.floor(m) === 1 ? "" : "s"}`;
+    const what = { blooming: "No recurrence so far", event: `Recurrence or death after ${months(p.months)}`,
+      closed: `Follow-up ended after ${months(p.months)}` }[S.stateAt(p, state.month)];
+    const lines = [what, `Age ${p.age}, grade ${p.grade} tumour of ${p.size} mm`,
+      `${p.nodes} affected lymph node${p.nodes === 1 ? "" : "s"}, ${p.therapy ? "hormone therapy" : "no hormone therapy"}`,
+      `Model estimate: ${pct(S.curve(model, p)[36])} chance of three years without recurrence`];
     tip.replaceChildren(...lines.map((t, i) => {
       const e = document.createElement(i ? "div" : "strong"); e.textContent = t; return e;
     }));
-    tip.hidden = false;
-    const w = $("garden").clientWidth;
-    tip.style.left = Math.max(0, Math.min(w - 232, spot.hx > w / 2 ? spot.hx - 250 : spot.hx + 24)) + "px";
-    tip.style.top = Math.max(0, spot.hy - 60) + "px";
+    const b = garden.box(p), w = $("stage").clientWidth;
+    mark.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
+    tip.style.left = Math.max(0, Math.min(w - tip.offsetWidth, b.x + b.w / 2 - tip.offsetWidth / 2)) + "px";
+    tip.style.top = (b.y > tip.offsetHeight + 12 ? b.y - tip.offsetHeight - 10 : b.y + b.h + 10) + "px";
   }
   function setMonth(m) { state.month = Math.max(0, Math.min(cfg.lastMonth, m)); draw(); }
 
@@ -71,28 +74,19 @@
   $("month").max = cfg.lastMonth;
   $("month").oninput = (e) => { stop(); setMonth(+e.target.value); stop(); };
   $("order").value = cfg.startOrder;
-  $("order").onchange = () => { place(); draw(); };
+  $("order").onchange = () => { plant(); draw(); };
 
-  $("garden").addEventListener("pointermove", (e) => {
-    const r = e.target.getBoundingClientRect();
-    const mx = e.clientX - r.left, my = e.clientY - r.top;
-    let best = null, dist = 26;
-    for (const s of state.places) {
-      const d = Math.hypot(s.hx - mx, s.hy - my);
-      if (d < dist) { dist = d; best = s.p.id; }
-    }
-    if (best !== state.active) { state.active = best; draw(); }
-  });
-  $("garden").addEventListener("pointerleave", () => { state.active = null; draw(); });
-  $("garden").addEventListener("blur", () => { state.active = null; draw(); });
+  function point(p) { if (p !== state.active) { state.active = p; showTip(); } }
+  $("garden").addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") point(garden.find(e)); });
+  $("garden").addEventListener("click", (e) => point(garden.find(e)));
+  $("garden").addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") point(undefined); });
+  $("garden").addEventListener("blur", () => point(undefined));
   $("garden").addEventListener("keydown", (e) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: garden.rows, ArrowLeft: -garden.rows }[e.key];
     if (!step) return;
     e.preventDefault();
-    const row = [...state.places].sort((a, b) => a.x - b.x);
-    const i = row.findIndex((s) => s.p.id === state.active);
-    state.active = row[(i + step + row.length) % row.length].p.id;
-    draw();
+    const n = patients.length, i = garden.sorted.indexOf(state.active);
+    point(garden.sorted[i < 0 ? 0 : (i + step + n) % n]);
   });
 
   // ---- Kaplan-Meier chart
@@ -100,24 +94,19 @@
   function drawKm() {
     const groups = curves[$("split").value];
     const names = Object.keys(groups).sort((a, b) => nodeOrder.indexOf(a) - nodeOrder.indexOf(b));
-    const series = names.map((name, i) => ({
-      name, colour: SERIES[i], step: true, months: groups[name].months, at: (m) => S.stepAt(groups[name], m),
+    const series = names.map((name) => ({
+      name, step: true, months: groups[name].months, at: (m) => S.stepAt(groups[name], m),
     }));
     state.km = window.Charts.lineChart($("km"), {
       series, lastMonth: cfg.lastMonth, onMonth: (m) => { stop(); setMonth(m); stop(); },
     });
     state.km.setCursor(state.month);
-    $("km-legend").replaceChildren(...(series.length < 2 ? [] : series.map((s) => {
-      const li = document.createElement("li"), key = document.createElement("i");
-      key.className = "key"; key.style.background = s.colour; li.append(key, s.name); return li;
-    })));
-    $("km-table").replaceChildren(table(["Group", "1 year", "3 years", "5 years"],
+    $("km-table").replaceChildren(table(["", "1 year", "3 years", "5 years"],
       series.map((s) => [s.name, ...[12, 36, 60].map((m) => pct(s.at(m)))])));
   }
   $("split").onchange = drawKm;
 
   function table(head, rows) {
-    const wrap = document.createElement("div"); wrap.className = "scroll";
     const t = document.createElement("table");
     const add = (cells, tag, parent) => {
       const tr = document.createElement("tr");
@@ -127,16 +116,16 @@
     add(head, "th", t.createTHead());
     const body = t.createTBody();
     rows.forEach((r) => add(r, "td", body));
-    wrap.append(t); return wrap;
+    return t;
   }
 
   // ---- plant your own
   const FIELDS = [
     ["age", "Age", 25, 80, 52], ["size", "Tumour size (mm)", 5, 100, 25],
-    ["nodes", "Affected lymph nodes", 1, 30, 3], ["pr", "Progesterone receptor (fmol)", 0, 500, 33],
-    ["er", "Oestrogen receptor (fmol)", 0, 500, 36],
+    ["nodes", "Affected lymph nodes", 1, 30, 3], ["pr", "Progesterone receptor", 0, 500, 33],
+    ["er", "Oestrogen receptor", 0, 500, 36],
   ];
-  const mine = { id: 7, grade: 2, post: false, therapy: false, months: Infinity };
+  const mine = { grade: 2, post: false, therapy: false, months: Infinity };
   function label(text, control) {
     const l = document.createElement("label"), s = document.createElement("span");
     s.append(text); l.append(s, control); $("planter").append(l); return s;
@@ -144,7 +133,7 @@
   for (const [key, text, min, max, start] of FIELDS) {
     mine[key] = start;
     const input = Object.assign(document.createElement("input"), { type: "range", min, max, value: start });
-    const out = document.createElement("span"); out.className = "value"; out.textContent = " " + start;
+    const out = document.createElement("b"); out.textContent = " " + start;
     label(text, input).append(out);
     input.oninput = () => { mine[key] = +input.value; out.textContent = " " + input.value; drawMine(); };
   }
@@ -162,36 +151,35 @@
 
   function drawMine() {
     const c = S.curve(model, mine);
-    const { ctx, w, h } = G.fit($("planted"));
-    G.drawFlower(ctx, mine, w / 2, h - 4, 46, "blooming", G.colours(), 1.8);
-    $("answer").textContent = `The model gives ${pct(c[36])} for three recurrence-free years and ${pct(c[60])} for five. ` +
-      `The average patient has ${pct(model.baseline[36])} and ${pct(model.baseline[60])}.`;
+    window.Garden.swatch($("planted"), mine, 48, 130, 11, true);
+    $("answer").textContent = `${pct(c[36])} chance of three years without recurrence, and ${pct(c[60])} of five. ` +
+      `For the average patient it is ${pct(model.baseline[36])} and ${pct(model.baseline[60])}.`;
     const line = (curve) => (m) => curve[Math.round(m)];
     window.Charts.lineChart($("predicted"), {
       lastMonth: cfg.lastMonth,
       series: [
-        { name: "Average patient", colour: "var(--seed)", months: model.months, at: line(model.baseline) },
-        { name: "Your flower", colour: "var(--series-1)", months: model.months, at: line(c) },
+        { name: "Your flower", months: model.months, at: line(c) },
+        { name: "Average patient", months: model.months, at: line(model.baseline) },
       ],
     }).setCursor(36);
   }
 
   // ---- model quality
-  $("scores").append(table(["Model", "Ranks two patients correctly", "Error of its probabilities (Brier)"],
+  $("scores").append(table(["Model", "Pairs ranked correctly", "Brier error"],
     model.scores.map((s) => [s.model, pct(s.cIndex), s.brier.toFixed(3)])));
-  $("score-note").textContent =
-    "Measured on patients each model had not seen (5-fold cross-validation, repeated 5 times). A coin flip ranks 50% correctly. " +
-    "The random forest does no better than the simpler Cox model, so the page uses the Cox model, which also fits in a few lines of JavaScript.";
 
   // ---- start
-  function resize() { place(); draw(); drawMine(); keys(); }
-  function keys() {
-    for (const [id, st] of [["key-seed", "seed"], ["key-closed", "closed"]]) {
-      const { ctx } = G.fit($(id));
-      G.drawFlower(ctx, { id: 3, nodes: 6, size: st === "seed" ? 40 : 60 }, 11, st === "seed" ? 13 : 20, 0, st, G.colours(), st === "seed" ? 0.9 : 1);
-    }
+  const KEYS = {
+    bloom: { nodes: 5 }, event: { nodes: 5, event: true }, closed: { nodes: 5 },
+    therapy: { nodes: 5, therapy: true }, many: { nodes: 12 },
+  };
+  for (const c of document.querySelectorAll("[data-key]")) {
+    const kind = c.dataset.key, over = kind === "event" || kind === "closed";
+    window.Garden.swatch(c, { ...KEYS[kind], months: over ? 20 : 99 }, 24, 40);
   }
-  drawKm(); resize();
-  addEventListener("resize", resize);
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", resize);
+  function resize() { plant(); draw(); drawKm(); drawMine(); }
+  resize();
+  let width = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; resize(); } });
+  document.fonts.ready.then(() => { drawKm(); drawMine(); });
 })();

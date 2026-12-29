@@ -2,69 +2,69 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Survival Garden</title>
-<meta name="description" content="686 breast cancer trial patients drawn as a garden, with a survival model you can try.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="686 breast cancer trial patients woven as a garden, with a survival model you can try.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<header>
+  <a class="home" id="home"></a>
+  <h1 id="title"></h1>
+  <p class="lead" id="intro"></p>
+</header>
 <main>
-  <header>
-    <h1 id="title"></h1>
-    <p id="intro"></p>
-  </header>
-
-  <section class="garden" aria-label="The garden">
-    <div class="controls">
-      <button id="play" type="button">Play</button>
-      <label class="time">
-        <span id="clock">Month 0</span>
-        <input id="month" type="range" min="0" step="0.1" value="0" aria-label="Month">
-      </label>
-      <label>Order
-        <select id="order">
-          <option value="random">Mixed</option>
-          <option value="nodes">Fewest to most lymph nodes</option>
-          <option value="age">Youngest to oldest</option>
-          <option value="size">Smallest to largest tumour</option>
-          <option value="risk">Lowest to highest model risk</option>
-        </select>
-      </label>
-    </div>
-    <div class="stage">
-      <canvas id="garden" tabindex="0" role="img" aria-label="686 flowers, one per patient. Use the arrow keys to move between flowers."></canvas>
-      <div id="tip" class="tip" hidden></div>
-    </div>
-    <ul class="legend">
-      <li><i class="dot therapy"></i>Had hormone therapy</li>
-      <li><i class="dot none"></i>No hormone therapy</li>
-      <li><canvas id="key-seed" width="44" height="44"></canvas>Gone to seed: the cancer returned or the patient died</li>
-      <li><canvas id="key-closed" width="44" height="44"></canvas>Closed: follow-up ended first, so we don't know what came next</li>
+  <div class="controls">
+    <button id="play" type="button">Play</button>
+    <span id="clock"></span>
+    <input id="month" type="range" min="0" step="0.1" value="0" aria-label="Month">
+    <label class="pick">Order
+      <select id="order">
+        <option value="random">Mixed</option>
+        <option value="nodes">Fewest to most lymph nodes</option>
+        <option value="age">Youngest to oldest</option>
+        <option value="size">Smallest to largest tumour</option>
+        <option value="risk">Lowest to highest model risk</option>
+      </select>
+    </label>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="garden" tabindex="0" role="img" aria-label="686 woven flowers, one per patient. Use the arrow keys to move between them."></canvas>
+    <div id="mark" hidden></div>
+    <div id="tip" class="tip" role="status" hidden></div>
+  </div>
+  <div class="under">
+    <p id="counts"></p>
+    <ul class="key">
+      <li><canvas data-key="bloom"></canvas>In bloom: followed, no recurrence so far</li>
+      <li><canvas data-key="event"></canvas>Red: the cancer returned or she died</li>
+      <li><canvas data-key="closed"></canvas>Only a bud: her follow-up ended, so the rest is unknown</li>
+      <li><canvas data-key="therapy"></canvas>Open centre: she had hormone therapy</li>
+      <li><canvas data-key="many"></canvas>Shape: a tulip has 1 to 3 affected lymph nodes, eight petals 4 to 9, a full head 10 or more</li>
     </ul>
-    <p class="note" id="counts" aria-live="off"></p>
-    <p class="note">More petals means more affected lymph nodes. Longer petals mean a larger tumour. Stems grow for as long as a patient is followed.</p>
-  </section>
+  </div>
 
-  <section class="two">
+  <section class="row">
+    <h2>How many stay free of recurrence</h2>
     <div>
-      <h2>How many stay recurrence-free</h2>
-      <p class="note">Kaplan-Meier curves. They use closed flowers for as long as those patients were followed.</p>
-      <label>Split by
+      <label class="pick">Compare by
         <select id="split">
-          <option value="therapy">Hormone therapy</option>
           <option value="nodes">Lymph nodes</option>
+          <option value="therapy">Hormone therapy</option>
           <option value="grade">Tumour grade</option>
           <option value="all">Everyone together</option>
         </select>
       </label>
       <div class="chart" id="km"></div>
-      <ul class="legend" id="km-legend"></ul>
-      <details><summary>Show as a table</summary><div id="km-table"></div></details>
+      <div class="scroll" id="km-table"></div>
+      <p class="small">Kaplan-Meier curves. A patient whose follow-up ended still counts for as long as she was followed.</p>
     </div>
+  </section>
 
+  <section class="row">
+    <h2>Plant your own</h2>
     <div>
-      <h2>Plant your own</h2>
-      <p class="note">Change the values and the model redraws its estimate. The grey line is the average patient.</p>
+      <p>Change the values and the model gives its estimate for a patient like that.</p>
       <form id="planter"></form>
       <div class="planted">
         <canvas id="planted" aria-hidden="true"></canvas>
@@ -74,17 +74,21 @@
     </div>
   </section>
 
-  <section>
-    <h2>How far to trust the model</h2>
-    <div id="scores"></div>
-    <p class="note" id="score-note"></p>
-    <p class="note">This is a learning project on trial data from before 1994. It is not medical advice, and switching hormone therapy on or off above shows an association in this data, not what treatment would do for one person.</p>
-    <p class="note">Data: German Breast Cancer Study Group 2 (Schumacher et al., 1994), 686 patients.</p>
+  <section class="row">
+    <h2>How far to trust it</h2>
+    <div>
+      <div class="scroll" id="scores"></div>
+      <p class="small">Measured on patients each model had not seen, with 5-fold cross-validation repeated 5 times. A coin flip ranks 50% of pairs correctly. The random forest is no better than the Cox model, so the page uses the Cox model.</p>
+      <p class="small">This is a learning project on a trial published in 1994, not medical advice. Switching hormone therapy on or off shows an association in this data. It does not say what treatment would do for one person.</p>
+      <p class="small">Data: German Breast Cancer Study Group 2, Schumacher et al., Journal of Clinical Oncology, 1994.</p>
+    </div>
   </section>
 </main>
+<footer><a id="home-end"></a></footer>
 <script src="config.js"></script>
 <script src="data/garden-data.js"></script>
 <script src="survival.js"></script>
+<script src="wool.js"></script>
 <script src="garden.js"></script>
 <script src="charts.js"></script>
 <script src="main.js"></script>

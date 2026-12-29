@@ -1,25 +1,18 @@
-// Change the look and the wording here. Save, then refresh the page.
+// Change the wording and the feel of the page here. Save, then refresh.
 window.GARDEN_CONFIG = {
   title: "Survival Garden",
-  intro:
-    "Every flower is one of 686 women who joined a German breast cancer trial. " +
-    "Press play and watch six years pass.",
+  intro: "Each flower is one of 686 women who joined a breast cancer trial in Germany. Press play to watch six years pass.",
+  home: "../index.html",    // the link back to the main website
+  homeText: "Douae Kabelma",
 
-  // How long the animation takes, in seconds, and how many months it covers.
-  playSeconds: 24,
+  playSeconds: 24,          // how long the six years take
   lastMonth: 72,
 
-  // How the data becomes a plant. All sizes are in pixels on a desktop screen.
-  flower: {
-    minPetals: 4,        // petals = positive lymph nodes, kept between these two numbers
-    maxPetals: 14,
-    minPetalLength: 5,   // petal length = tumour size
-    maxPetalLength: 15,
-    minStem: 26,         // the stem grows with every month a patient is followed
-    maxStem: 130,
-  },
+  // The garden is a grid of knots. 49 x 14 is exactly 686 flowers.
+  columns: 49,
+  columnsOnPhone: 28,
+  tallestStem: 6,           // knots; a stem grows with every month a patient is followed
 
-  // Order of the garden, left to right, when the page opens:
-  // "random", "nodes", "age", "size" or "risk"
+  // Order of the garden when the page opens: "random", "nodes", "age", "size" or "risk"
   startOrder: "random",
 };

@@ -44,7 +44,7 @@
   // What has happened to this patient by a given month?
   function stateAt(p, month) {
     if (month < p.months) return "blooming";
-    return p.event ? "seed" : "closed";
+    return p.event ? "event" : "closed";
   }
 
   const api = { features, risk, curve, stepAt, stateAt };
