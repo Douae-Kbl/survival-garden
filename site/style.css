@@ -9,7 +9,7 @@
   font-display: swap;
 }
 
-/* White snow, like the simple version of the main website. The marks are in snow.js. */
+/* White snow. The marks are in snow.js. */
 :root {
   --snow: #ffffff;
   --ink: #3d1650;

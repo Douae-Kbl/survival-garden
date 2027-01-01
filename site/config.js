@@ -3,8 +3,7 @@ window.GARDEN_CONFIG = {
   title: "Survival Garden",
   intro:
     "Each flower is one of 686 women who joined a breast cancer trial in Germany. Press play and five years pass. If the cancer returns or she dies, only a print is left.",
-  home: "../simple.html", // the link back to the main website
-  homeFromWalk: "../index.html", // used when a visitor comes from the walk (#walk in the address)
+  home: "https://portfolio.kabelmadouae.com/", // the link back to the main website
   homeText: "Douae Kabelma",
 
   playSeconds: 20, // how long the five years take

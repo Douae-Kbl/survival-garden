@@ -12,7 +12,7 @@
   $("title").textContent = cfg.title;
   $("intro").textContent = cfg.intro;
   for (const id of ["home", "home-end"]) {
-    $(id).href = location.hash === "#walk" ? cfg.homeFromWalk : cfg.home;
+    $(id).href = cfg.home;
     $(id).textContent = id === "home" ? cfg.homeText : "Back to " + cfg.homeText;
   }
 

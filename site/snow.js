@@ -1,4 +1,4 @@
-// Marks for a page of white snow, like the simple version of the main website.
+// Marks for a page of white snow.
 // Things are either laid on the snow (a flower, a disc) or pressed into it (a print, a line).
 //   Snow.fit(canvas, width, height)             sets the size and returns a sharp drawing context
 //   Snow.disc(ctx, x, y, radius, "red")         lies on the snow
