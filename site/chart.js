@@ -1,6 +1,6 @@
-// A line chart with lines pressed into the snow. Each line carries its own label, so there is no legend to look up.
+// A line chart. Each line carries its own label, so there is no legend to look up.
 //   lineChart(box, { lines, x, y, height, label, left, right, bottom, onMove, tip })
-//     lines  [{ points: [[x, y], ...], paint, width, end: [value, name] }]
+//     lines  [{ points: [[x, y], ...], paint, end: [value, name] }]
 //     x, y   { from, to, ticks: [[value, text], ...] }
 //     notes  [{ x, y, text, value, dx, dy, anchor }]
 //     tip    (x) => ["Heading", "line", ...]
@@ -34,28 +34,17 @@ const lineChart = (() => {
     const cursor = make("line", { class: "cursor", y1: T, y2: H - bottom, visibility: "hidden" });
     svg.append(cursor);
 
-    // One line is three strokes: the lit edge below, the shaded edge above, the colour between them.
-    for (const l of lines) {
-      const [colour, edge] = Snow.PAINT[l.paint],
-        w = l.width ?? 11;
-      const d = "M" + l.points.map(([a, b]) => `${X(a).toFixed(1)},${Y(b).toFixed(1)}`).join("L");
-      for (const [stroke, width, shift] of [
-        [Snow.LIGHT, w, 0.2],
-        [edge, w, 0],
-        [colour, w * 0.72, 0.12],
-      ])
-        svg.append(
-          make("path", {
-            d,
-            fill: "none",
-            stroke,
-            "stroke-width": width,
-            transform: `translate(${(w * shift) / 2} ${w * shift})`,
-            "stroke-linecap": "round",
-            "stroke-linejoin": "round",
-          }),
-        );
-    }
+    for (const l of lines)
+      svg.append(
+        make("path", {
+          d: "M" + l.points.map(([a, b]) => `${X(a).toFixed(1)},${Y(b).toFixed(1)}`).join("L"),
+          fill: "none",
+          stroke: Draw.PAINT[l.paint],
+          "stroke-width": 3,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round",
+        }),
+      );
 
     // Labels at the end of the lines, moved apart if they would touch
     const ends = lines

@@ -19,20 +19,20 @@
   // how the women can be grouped. The names must match the curves made by the pipeline.
   const GROUPS = {
     nodes: [
-      ["1 to 3 nodes", (p) => p.nodes <= 3, "red"],
-      ["4 to 9 nodes", (p) => p.nodes > 3 && p.nodes < 10, "teal"],
-      ["10 or more nodes", (p) => p.nodes >= 10, "plum"],
+      ["1 to 3 nodes", (p) => p.nodes <= 3, "rose"],
+      ["4 to 9 nodes", (p) => p.nodes > 3 && p.nodes < 10, "leaf"],
+      ["10 or more nodes", (p) => p.nodes >= 10, "slate"],
     ],
     grade: [
-      ["Grade 1", (p) => p.grade === 1, "red"],
-      ["Grade 2", (p) => p.grade === 2, "teal"],
-      ["Grade 3", (p) => p.grade === 3, "plum"],
+      ["Grade 1", (p) => p.grade === 1, "rose"],
+      ["Grade 2", (p) => p.grade === 2, "leaf"],
+      ["Grade 3", (p) => p.grade === 3, "slate"],
     ],
     therapy: [
-      ["Hormone therapy", (p) => p.therapy, "red"],
-      ["No hormone therapy", (p) => !p.therapy, "plum"],
+      ["Hormone therapy", (p) => p.therapy, "rose"],
+      ["No hormone therapy", (p) => !p.therapy, "slate"],
     ],
-    all: [["All patients", () => true, "red"]],
+    all: [["All patients", () => true, "rose"]],
   };
   const NAMES = { nodes: (n) => n.replace("nodes", "affected nodes") };
 
@@ -212,7 +212,7 @@
       y: { from: 0, to: 1, ticks: [0, 0.5, 1].map((v) => [v, pct(v)]) },
       lines: state.beds.map((b) => {
         const points = Array.from({ length: cfg.lastMonth + 1 }, (_, m) => [m, S.stepAt(b.curve, m)]);
-        return { points, paint: b.paint, end: [pct(end(b)), short(b.name)], width: small ? 9 : 11 };
+        return { points, paint: b.paint, end: [pct(end(b)), short(b.name)] };
       }),
       onMove: (m) => {
         played = true;
@@ -278,14 +278,14 @@
     const c = $("hundred"),
       columns = 20,
       cell = Math.min(34, c.parentNode.clientWidth / columns),
-      ctx = Snow.fit(c, cell * columns, cell * 5);
+      ctx = Draw.fit(c, cell * columns, cell * 5);
     for (let i = 0; i < 100; i++)
-      Snow.flower(
+      Draw.flower(
         ctx,
         (Math.floor(i / 5) + 0.5) * cell,
         ((i % 5) + 0.5) * cell,
         Math.round(cell * 4.4) / 10,
-        i < 100 - five ? undefined : Snow.PETALS[(i * 7) % 4],
+        i < 100 - five ? undefined : Draw.PETALS[(i * 7) % 4],
       );
   }
 
@@ -295,14 +295,14 @@
     const li = make("li"),
       row = make("div");
     row.append(make("span", s.model), make("b", pct(s.cIndex)));
-    li.append(row, Snow.bar(s.cIndex, s === cox ? "red" : "plum"));
+    li.append(row, Draw.bar(s.cIndex, s === cox ? "rose" : "quiet"));
     $("scores").append(li);
   }
 
   for (const c of document.querySelectorAll("[data-key]")) {
     const kind = c.dataset.key,
       p = { id: 1, months: kind === "blooming" ? 99 : 0, event: kind === "event" };
-    drawPatient(Snow.fit(c, 36, 36), 17, 17, 14, p, 50);
+    drawPatient(Draw.fit(c, 36, 36), 17, 17, 14, p, 50);
   }
   plant();
   drawMe();

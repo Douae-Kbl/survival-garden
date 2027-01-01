@@ -2,7 +2,7 @@
 
 **[Try it in your browser](https://portfolio.kabelmadouae.com/survival-garden/)**
 
-686 women joined a German breast cancer trial. Here each of them is a red flower on white snow. Press play and five years pass. If the cancer returns or she dies, the flower leaves a print in the snow. If her follow-up ends first, only a small dot is left.
+686 women joined a German breast cancer trial. Here each of them is a flower. Press play and five years pass. If the cancer returns or she dies, the flower loses its colour. If her follow-up ends first, only a small dot is left.
 
 ![The garden at month 30](images/garden.png)
 
@@ -45,9 +45,10 @@ node --test tests/survival.test.js
 | I want to change | Edit |
 |---|---|
 | Title, text, speed, garden layout, link to the main website | `site/config.js` |
-| Colours of the flowers, lines and bars | the top of `site/snow.js` |
-| Page style | `site/style.css` |
-| How a flower is drawn | `flower()` in `site/snow.js` |
+| Colours of the flowers, lines and bars | the top of `site/draw.js` |
+| Colours of the page and buttons | `:root` at the top of `site/style.css` |
+| The logo | `site/favicon.svg` |
+| How a flower is drawn | `flower()` in `site/draw.js` |
 | When a flower changes, and the order in a bed | `site/garden.js` |
 | How patients are grouped in the curves | `pipeline/sql/03_gold.sql`, then `GROUPS` in `site/main.js` and the options in `site/index.html` |
 | What the model uses | `FEATURES` in `pipeline/model.py`, `03_gold.sql`, and `features()` in `site/survival.js` |
@@ -62,4 +63,4 @@ The trial is more than thirty years old and has 686 patients, so this is a way t
 
 German Breast Cancer Study Group 2. M. Schumacher et al. (1994), *Journal of Clinical Oncology* 12, 2086-2093. The copy here comes from the `lifelines` Python package.
 
-The fonts are Gulax and Sporting Grotesque from Velvetyne, under the SIL Open Font License. The licences are in `site/fonts/`.
+The fonts are Instrument Serif, Inter Tight and Doto, under the SIL Open Font License. The licences are in `site/fonts/`.

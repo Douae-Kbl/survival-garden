@@ -2,7 +2,7 @@
 window.GARDEN_CONFIG = {
   title: "Survival Garden",
   intro:
-    "Each flower is one of 686 women who joined a breast cancer trial in Germany. Press play and five years pass. If the cancer returns or she dies, only a print is left.",
+    "Each flower is one of 686 women who joined a breast cancer trial in Germany. Press play and five years pass. If the cancer returns or she dies, her flower loses its colour.",
   home: "https://portfolio.kabelmadouae.com/", // the link back to the main website
   homeText: "Douae Kabelma",
 

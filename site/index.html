@@ -4,14 +4,20 @@
 <meta charset="utf-8">
 <title>Survival Garden</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="686 breast cancer trial patients as flowers on the snow, with a survival model you can try.">
+<meta name="description" content="686 breast cancer trial patients as flowers, with a survival model you can try.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <a class="home" id="home"></a>
-  <h1 id="title"></h1>
-  <p class="lead" id="intro"></p>
+  <div class="top">
+    <span class="logo"><img src="favicon.svg" alt="" width="32" height="32">Survival Garden</span>
+    <a class="home" id="home"></a>
+  </div>
+  <div class="intro">
+    <h1 id="title"></h1>
+    <p class="lead" id="intro"></p>
+  </div>
 </header>
 <main>
   <div class="garden">
@@ -63,11 +69,11 @@
     <p class="small">This is a learning project, not medical advice. The effect of hormone therapy here is an association in the data, not what it would do for one person. Data: German Breast Cancer Study Group 2, Schumacher et al., Journal of Clinical Oncology, 1994.</p>
   </section>
 </main>
-<footer><a id="home-end"></a></footer>
+<footer><a id="home-end"></a><a href="https://github.com/Douae-Kbl/survival-garden">Code on GitHub</a></footer>
 <script src="config.js"></script>
 <script src="data/garden-data.js"></script>
 <script src="survival.js"></script>
-<script src="snow.js"></script>
+<script src="draw.js"></script>
 <script src="chart.js"></script>
 <script src="garden.js"></script>
 <script src="main.js"></script>

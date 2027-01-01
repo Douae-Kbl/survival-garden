@@ -1,20 +1,20 @@
-// One bed of flowers on the snow, one flower per patient. How a flower looks is in snow.js.
+// One bed of flowers, one flower per patient. How a flower looks is in draw.js.
 (function () {
   const S = window.Survival;
 
-  // One patient: a flower, the print it left behind, or a small dot when nobody knows.
+  // One patient: a flower, a pale flower, or a small dot when nobody knows.
   function drawPatient(ctx, x, y, r, p, month) {
     const state = S.stateAt(p, month);
-    if (state === "closed") return Snow.circle(ctx, x, y, r * 0.28, Snow.PAINT.lilac[1]);
-    if (state === "blooming") return Snow.flower(ctx, x, y, r, Snow.PETALS[p.id % 4]);
-    Snow.flower(ctx, x, y, r);
-    ctx.globalAlpha = Math.max(0, 1 - (month - p.months)); // the flower takes one month to disappear
-    if (ctx.globalAlpha > 0) Snow.flower(ctx, x, y, r, Snow.PETALS[p.id % 4]);
+    if (state === "closed") return Draw.circle(ctx, x, y, r * 0.28, Draw.DOT);
+    if (state === "blooming") return Draw.flower(ctx, x, y, r, Draw.PETALS[p.id % 4]);
+    Draw.flower(ctx, x, y, r);
+    ctx.globalAlpha = Math.max(0, 1 - (month - p.months)); // the flower takes one month to fade
+    if (ctx.globalAlpha > 0) Draw.flower(ctx, x, y, r, Draw.PETALS[p.id % 4]);
     ctx.globalAlpha = 1;
   }
 
   // Recurrences first, in the order they happened, then everyone else, longest followed first.
-  // So prints spread from the left, dots spread from the right, and the flowers that are left are easy to see.
+  // So pale flowers spread from the left, dots spread from the right, and the flowers that are left are easy to see.
   const order = (a, b) => b.event - a.event || (a.event ? a.months - b.months : b.months - a.months);
 
   class Bed {
@@ -26,7 +26,7 @@
     size(width, columns) {
       this.cell = width / columns;
       this.rows = Math.ceil(this.patients.length / columns);
-      this.ctx = Snow.fit(this.canvas, width, this.rows * this.cell + 6);
+      this.ctx = Draw.fit(this.canvas, width, this.rows * this.cell + 6);
       this.width = width;
     }
 
