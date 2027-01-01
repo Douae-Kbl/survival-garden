@@ -32,7 +32,8 @@
 
   // Read a step curve (Kaplan-Meier) at a given month.
   function stepAt(c, month) {
-    let lo = 0, hi = c.months.length;
+    let lo = 0,
+      hi = c.months.length;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
       if (c.months[mid] <= month) lo = mid + 1;

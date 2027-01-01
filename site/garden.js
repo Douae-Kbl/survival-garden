@@ -5,10 +5,10 @@
   // One patient: a flower, the print it left behind, or a small dot when nobody knows.
   function drawPatient(ctx, x, y, r, p, month) {
     const state = S.stateAt(p, month);
-    if (state === "closed") return Snow.circle(ctx, x, y, r * .28, Snow.PAINT.lilac[1]);
+    if (state === "closed") return Snow.circle(ctx, x, y, r * 0.28, Snow.PAINT.lilac[1]);
     if (state === "blooming") return Snow.flower(ctx, x, y, r, Snow.PETALS[p.id % 4]);
     Snow.flower(ctx, x, y, r);
-    ctx.globalAlpha = Math.max(0, 1 - (month - p.months));   // the flower takes one month to disappear
+    ctx.globalAlpha = Math.max(0, 1 - (month - p.months)); // the flower takes one month to disappear
     if (ctx.globalAlpha > 0) Snow.flower(ctx, x, y, r, Snow.PETALS[p.id % 4]);
     ctx.globalAlpha = 1;
   }
@@ -26,24 +26,28 @@
     size(width, columns) {
       this.cell = width / columns;
       this.rows = Math.ceil(this.patients.length / columns);
-      this.ctx = Snow.fit(this.canvas, width, this.rows * this.cell + 6);   // 6 more for the last shadow
+      this.ctx = Snow.fit(this.canvas, width, this.rows * this.cell + 6);
       this.width = width;
     }
 
-    // Flowers are planted column by column, from the left.
-    place(i) { return [(Math.floor(i / this.rows) + .5) * this.cell, (i % this.rows + .5) * this.cell]; }
+    place(i) {
+      return [(Math.floor(i / this.rows) + 0.5) * this.cell, ((i % this.rows) + 0.5) * this.cell];
+    }
 
     draw(month, active) {
       this.ctx.clearRect(0, 0, this.width, this.rows * this.cell + 6);
       const r = Math.round(this.cell * 4.4) / 10;
-      this.patients.forEach((p, i) => { if (p !== active) drawPatient(this.ctx, ...this.place(i), r, p, month); });
+      this.patients.forEach((p, i) => {
+        if (p !== active) drawPatient(this.ctx, ...this.place(i), r, p, month);
+      });
       const i = this.patients.indexOf(active);
       if (i >= 0) drawPatient(this.ctx, ...this.place(i), r * 1.5, active, month);
     }
 
     find(event) {
       const b = this.canvas.getBoundingClientRect();
-      const col = Math.floor((event.clientX - b.left) / this.cell), row = Math.floor((event.clientY - b.top) / this.cell);
+      const col = Math.floor((event.clientX - b.left) / this.cell),
+        row = Math.floor((event.clientY - b.top) / this.cell);
       return row < 0 || row >= this.rows ? undefined : this.patients[col * this.rows + row];
     }
   }

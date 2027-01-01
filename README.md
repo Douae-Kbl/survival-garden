@@ -1,10 +1,14 @@
 # Survival Garden
 
+**[Try it in your browser](https://portfolio.kabelmadouae.com/survival-garden/)**
+
 686 women joined a German breast cancer trial. Here each of them is a red flower on white snow. Press play and five years pass. If the cancer returns or she dies, the flower leaves a print in the snow. If her follow-up ends first, only a small dot is left.
 
 ![The garden at month 30](images/garden.png)
 
 The dots matter most here. Half the difficulty of survival analysis is patients whose ending you never learn, and it is hard to see that in a table.
+
+Built with Python, DuckDB SQL, lifelines, scikit-survival and plain JavaScript.
 
 ## What is in it
 
